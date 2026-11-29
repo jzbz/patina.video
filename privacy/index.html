@@ -6,8 +6,9 @@
 <title>Privacy — Patina</title>
 <meta name="description" content="What Patina keeps on your computer, what it sends over the network and to whom, and what it does not do.">
 <meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
 <link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml">
-<link rel="icon" href="../favicon.png" sizes="32x32">
+<link rel="icon" href="../favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <link rel="canonical" href="https://patina.video/privacy/">
 
@@ -26,6 +27,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Patina — your video, edge to edge. A media player for Linux, macOS and Windows, built on mpv, with Jellyfin and YouTube clients, shown as a window playing a Mandelbrot set with a floating controller over it.">
 
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://patina.video/assets/images/og.png">
+<meta name="twitter:image:alt" content="Patina — your video, edge to edge. A media player for Linux, macOS and Windows, built on mpv, with Jellyfin and YouTube clients, shown as a window playing a Mandelbrot set with a floating controller over it.">
+
 <link rel="preload" href="../assets/fonts/ibm-plex-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/ibm-plex-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
@@ -37,6 +42,8 @@
     try {
         if (localStorage.getItem("patina-theme") === "light") {
             document.documentElement.classList.add("light");
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) { m.setAttribute("content", "#f6f7f5"); }
         }
     } catch (e) {
         /* No storage available. The stylesheet's dark default stands. */
@@ -654,6 +661,6 @@
   </div>
 </footer>
 
-<script src="../assets/main.js"></script>
+<script src="../assets/main.js" defer></script>
 </body>
 </html>

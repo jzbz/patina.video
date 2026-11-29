@@ -33,10 +33,19 @@
 
 /* --------------------------------------------------------------- tokens */
 
+/* Registered so .stage-glow can smoothly cross-fade sampled video colors
+   without re-rasterizing a 70px blur every frame. */
+@property --glow {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: transparent;
+}
+
 /* Dark is the default for everyone: this is a page about looking at video, and
    the app has no other palette. The theme control opts out into `.light`, and
    that choice is remembered. */
 :root {
+    color-scheme: dark;
     /* The app's greys, which have no blue in them: smoke rather than
        the slate of the sibling sites. */
     --bg: #121214;
@@ -103,6 +112,7 @@
 
 /* Chosen from the theme control only. */
 :root.light {
+    color-scheme: light;
     --bg: #f6f7f5;
     --surface: #ffffff;
     --raised: #eef0ed;
@@ -416,13 +426,12 @@ svg { display: block; }
     position: absolute;
     inset: -5% -3%;
     border-radius: 40px;
-    background: var(--glow, transparent);
-    filter: blur(70px);
-    opacity: 0.26;
-    transition: background-color var(--ambient) linear;
+    background: radial-gradient(ellipse at center, var(--glow) 0%, transparent 72%);
+    opacity: 0.34;
+    transition: --glow var(--ambient) ease-out, opacity var(--ambient) ease-out;
     pointer-events: none;
 }
-:root.light .stage-glow { opacity: 0.22; }
+:root.light .stage-glow { opacity: 0.28; }
 
 .player-slot {
     position: relative;
@@ -432,6 +441,7 @@ svg { display: block; }
 
 .player,
 .dark-window {
+    color-scheme: dark;
     --a-osc: #1d1d1fe0;
     --a-osc-border: #ffffff1a;
     --a-panel: #1b1b1df2;
@@ -708,6 +718,8 @@ button.ib:disabled { color: var(--a-icon-disabled); cursor: default; }
     pointer-events: none;
     white-space: nowrap;
 }
+.osc-speed.is-slow { right: 144px; left: auto; }
+.osc-speed.is-fast { left: 144px; right: auto; }
 
 /* The toolbar: each 24px button carries a 2px gap before it. Home comes
    first where the title bar isn't drawn, which here is full screen. */
@@ -857,7 +869,7 @@ button.ib:disabled { color: var(--a-icon-disabled); cursor: default; }
     text-overflow: ellipsis;
 }
 .segmented button:hover { background: var(--a-hover); }
-.segmented button[aria-pressed="true"] { background: var(--a-accent); color: #fff; }
+.segmented button[aria-pressed="true"] { background: #236ee0; color: #fff; }
 
 .side-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .side-scroll {
@@ -1543,9 +1555,10 @@ kbd {
 }
 .yt-saved .ico { width: 15px; height: 15px; }
 
+.yt-card:nth-child(n + 7) { display: none; }
+
 @container (max-width: 800px) {
     .yt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .yt-card:nth-child(n + 7) { display: none; }
 }
 @container (max-width: 620px) {
     .yt-word { display: none; }
@@ -1554,9 +1567,6 @@ kbd {
     .yt-grid { grid-template-columns: minmax(0, 1fr); }
     .yt-card:nth-child(n + 3) { display: none; }
     .lib-who { display: none; }
-}
-@container (min-width: 800px) {
-    .yt-card:nth-child(n + 7) { display: none; }
 }
 
 .bullets { margin-top: var(--s4); color: var(--dim); }
@@ -1661,7 +1671,7 @@ kbd {
     font-size: 13px;
 }
 .music-tabs span { flex: 1 1 auto; border-radius: 4px; line-height: 18px; text-align: center; }
-.music-tabs .is-on { background: var(--a-accent); color: #fff; }
+.music-tabs .is-on { background: #236ee0; color: #fff; }
 .music-count { display: flex; align-items: center; height: 28px; color: var(--a-secondary); font-size: 12px; }
 .music-count span { flex: 1; }
 .music-count .ico { width: 16px; height: 16px; margin: 0 6px 0 10px; color: var(--a-icon); }
@@ -1840,6 +1850,11 @@ kbd {
     .tb-win { display: none; }
 }
 
+@media (max-width: 880px) {
+    .sidebar { width: 100%; }
+    .player.has-sidebar .osc { display: none; }
+}
+
 @media (max-width: 760px) {
     .wrap, .wrap-wide, .head-inner { padding: 0 var(--s4); }
     .hero-actions { gap: var(--s2); }
@@ -1850,8 +1865,6 @@ kbd {
     .folder-why { width: 100%; padding-left: 28px; text-align: left; }
 
     .player-slot { aspect-ratio: auto; min-height: 0; height: 300px; }
-    .sidebar { width: 100%; }
-    .player.has-sidebar .osc { display: none; }
     .osc { --width: calc(100% - 16px); left: 8px; bottom: 8px; touch-action: auto; }
     .preview { display: none; }
     .osd-text { font-size: 18px; }
@@ -1870,6 +1883,8 @@ kbd {
     .osc-transport { left: 8px; margin-left: 0; width: 132px; }
     #oscRight { right: 0; }
     .osc-transport #oscPlay { left: 46px; }
+    .osc-speed.is-slow,
+    .osc-speed.is-fast { left: 136px; right: auto; }
     .osc-tools .pip-tool { display: none; }
     .head-actions .btn:not(.btn-primary):not(.btn-icon) { display: none; }
 }
@@ -1894,8 +1909,9 @@ kbd {
 
 @media print {
     :root, :root.light {
+        color-scheme: light;
         --bg: #ffffff;
-        --accent-ink: #ffffff;
+        --accent-ink: #000000;
         --surface: #ffffff;
         --raised: #ffffff;
         --sunken: #ffffff;
@@ -1909,5 +1925,10 @@ kbd {
     .site-head, .skip, .window-section, .cmd .copy, .library, .music,
     .colophon-links { display: none; }
     .band { padding: 24px 0; break-inside: avoid; }
+    .btn-primary {
+        border-color: var(--border-strong);
+        background: transparent;
+        color: var(--text);
+    }
     a { color: inherit; text-decoration: underline; }
 }

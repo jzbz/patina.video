@@ -78,7 +78,7 @@
     function bars() {
         var top = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
         var mid = ["#0000c0", "#101010", "#c000c0", "#101010", "#00c0c0", "#101010", "#c0c0c0"];
-        var low = ["#00214c", "#ffffff", "#32006a", "#131313", "#090909", "#131313", "#1d1d1d", "#131313"];
+        var low = ["#00214c", "#ffffff", "#32006a", "#131313", "#090909", "#131313", "#1d1d1d"];
         var edges = [0, 1.25, 2.5, 3.75, 5.25, 5.75, 6.25, 7];
 
         return function (c, w, h, t) {
@@ -517,7 +517,7 @@
     var slot = $("playerSlot"), stage = $("stage");
     var picture = $("picture"), subsEl = $("subs");
     var osdEl = $("osd"), osdText = $("osdText"), osdDetail = $("osdDetail"), osdBar = $("osdBar");
-    var osc = $("osc"), seek = $("seek");
+    var osc = $("osc"), seek = $("seek"), titlebar = player.querySelector(".titlebar");
     var previewEl = $("preview"), previewCanvas = $("previewCanvas");
     var previewTime = $("previewTime"), previewChapter = $("previewChapter");
     var sidebar = $("sidebar");
@@ -609,6 +609,7 @@
 
     function controlsHeld() {
         return dragging || seekDragging || state.panel !== null || osc.matches(":hover") ||
+            (titlebar && (titlebar.matches(":hover") || titlebar.contains(document.activeElement))) ||
             player.matches(".is-pip") || osc.contains(document.activeElement) ||
             state.home || reduced.matches;
     }
@@ -616,15 +617,17 @@
     function wake() {
         player.classList.remove("is-idle");
         window.clearTimeout(hideTimer);
+        if (controlsHeld()) { hideTimer = null; return; }
         var wait = Math.max(2500, holdUntil - Date.now());
         hideTimer = window.setTimeout(function () {
-            if (controlsHeld()) { wake(); return; }
+            if (controlsHeld()) { hideTimer = null; return; }
             player.classList.add("is-idle");
         }, wait);
     }
 
     function sleep() {
         window.clearTimeout(hideTimer);
+        hideTimer = null;
         if (!controlsHeld()) { player.classList.add("is-idle"); }
     }
 
@@ -632,8 +635,9 @@
 
     var nowEl = $("oscNow"), endEl = $("oscEnd");
     var fillEl = $("seekFill"), cacheEl = $("seekCache"), abEl = $("seekAb"), knobEl = $("seekKnob");
+    var pipFillEl = $("pipFill");
     var titleEl = $("tbTitle");
-    var lastShown = "", lastEnd = "";
+    var lastShown = "", lastEnd = "", lastEndRem = null;
 
     function paintClock() {
         var length = file().length;
@@ -651,12 +655,20 @@
             seek.setAttribute("aria-valuetext", shown);
         }
         var end = state.remaining ? "-" + clock(length - state.time) : clock(length);
-        if (end !== lastEnd) { lastEnd = end; endEl.textContent = end; }
+        if (end !== lastEnd || state.remaining !== lastEndRem) {
+            lastEnd = end;
+            lastEndRem = state.remaining;
+            endEl.textContent = end;
+            var label = state.remaining
+                ? "Time remaining " + end + ". Show total duration"
+                : "Duration " + end + ". Show time remaining";
+            endEl.title = label;
+            endEl.setAttribute("aria-label", label);
+        }
 
-        $("pipFill").style.width = percent;
+        pipFillEl.style.width = percent;
 
         paintSubs();
-        paintSeenBar();
     }
 
     function paintAb() {
@@ -685,8 +697,8 @@
         var label = $("oscSpeed");
         label.hidden = state.speed === 1;
         label.textContent = speedText(state.speed);
-        label.style.left = state.speed < 1 ? "auto" : "144px";
-        label.style.right = state.speed < 1 ? "144px" : "auto";
+        label.classList.toggle("is-slow", state.speed < 1);
+        label.classList.toggle("is-fast", state.speed > 1);
     }
 
     function paintVolume() {
@@ -708,6 +720,7 @@
         $("pipPlay").setAttribute("aria-label", word);
         $("pipPlay").title = word;
         renderRows();
+        syncLoop();
     }
 
     /* ------------------------------------- the size and shape of the picture */
@@ -750,9 +763,11 @@
 
         subsEl.style.setProperty("--subs-size", Math.max(14, H * 0.045) + "px");
         subsEl.style.setProperty("--subs-scale", String(state.subScale));
-        /* Clear of the controller where it sits by default, which mpv's own bottom
-           margin would not be. */
-        subsEl.style.bottom = (Math.min(H * 0.2, 112) + (100 - state.subPosition) / 100 * H) + "px";
+        /* Clear of the controller where it sits by default, kept inside the clipped
+           frame so extreme slider values never push captions off-screen. */
+        var maxBottom = Math.max(8, H - (subsEl.offsetHeight || 40) - 40);
+        var rawBottom = Math.min(H * 0.2, 112) + (100 - state.subPosition) / 100 * H;
+        subsEl.style.bottom = clamp(rawBottom, 8, maxBottom) + "px";
 
         clampDrag();
     }
@@ -777,6 +792,30 @@
     var seenBars = [];
 
     function renderRows() {
+        var existing = rowsEl.children;
+        if (existing.length === FILES.length) {
+            for (var i = 0; i < FILES.length; i += 1) {
+                var row = existing[i];
+                var isCur = i === state.index;
+                row.classList.toggle("is-current", isCur);
+                row.setAttribute("aria-current", isCur ? "true" : "false");
+                var n = row.querySelector(".row-n");
+                if (isCur) {
+                    var iconName = state.paused ? "pause" : "play";
+                    var use = n.querySelector("use");
+                    if (use) {
+                        use.setAttribute("href", "#i-" + iconName);
+                    } else {
+                        n.innerHTML = '<svg class="ico ico-fill" aria-hidden="true"><use href="#i-' +
+                            iconName + '"/></svg>';
+                    }
+                } else if (n.firstElementChild || n.textContent !== String(i + 1)) {
+                    n.textContent = String(i + 1);
+                }
+            }
+            paintSeenBar();
+            return;
+        }
         rowsEl.textContent = "";
         seenBars = [];
         FILES.forEach(function (item, index) {
@@ -833,10 +872,22 @@
         }
     }
 
+    var renderedChaptersFor = -1;
+
     function renderChapters() {
-        chaptersEl.textContent = "";
+        var chapters = file().chapters;
         var current = chapterAt(file(), state.time);
-        file().chapters.forEach(function (chapter) {
+        if (renderedChaptersFor === state.index && chaptersEl.children.length === chapters.length) {
+            for (var i = 0; i < chapters.length; i += 1) {
+                var isCur = chapters[i] === current;
+                chaptersEl.children[i].classList.toggle("is-current", isCur);
+                chaptersEl.children[i].setAttribute("aria-current", isCur ? "true" : "false");
+            }
+            return;
+        }
+        renderedChaptersFor = state.index;
+        chaptersEl.textContent = "";
+        chapters.forEach(function (chapter) {
             var row = document.createElement("button");
             row.type = "button";
             row.className = "row row-chapter" + (chapter === current ? " is-current" : "");
@@ -950,6 +1001,7 @@
         $("tbPip").disabled = true;
         renderRecent();
         wake();
+        syncLoop();
         var first = $("welResume");
         if (player.contains(document.activeElement) && document.activeElement !== player) {
             first.focus({ preventScroll: true });
@@ -965,6 +1017,7 @@
         if (state.paused && !reduced.matches) { state.paused = false; paintPause(); }
         player.focus({ preventScroll: true });
         wake();
+        syncLoop();
     }
 
     /* ---------------------------------------------------- the transport */
@@ -1041,11 +1094,15 @@
 
     function togglePip() {
         if (state.home) { return; }
+        var hadFocus = player.contains(document.activeElement);
         var on = !player.classList.contains("is-pip");
         player.classList.toggle("is-pip", on);
         $("pipNote").hidden = !on;
         wake();
         layoutPicture();
+        if (hadFocus) {
+            (on ? $("pipBack") : $("tbPip")).focus({ preventScroll: true });
+        }
     }
 
     /* ---------------------------------------------- the sidebar's panels */
@@ -1054,12 +1111,17 @@
     var SETTINGS_GROUP = ["video", "audio", "subtitles"];
     var TAB_NAMES = { playlist: "Playlist", chapters: "Chapters", video: "Video", audio: "Audio", subtitles: "Subtitles" };
     var segmentEl = $("sideTabs");
+    var wideSidebarQuery = window.matchMedia("(min-width: 881px)");
 
     function setPanel(panel) {
+        var hadSideFocus = sidebar.contains(document.activeElement);
+        var hadTabFocus = segmentEl.contains(document.activeElement);
+        var prevPanel = state.panel;
         state.panel = panel;
         sidebar.hidden = panel === null;
         player.classList.toggle("has-sidebar", panel !== null);
-        player.style.setProperty("--sidebar", panel !== null && player.clientWidth > 760 ? "340px" : "0px");
+        player.style.setProperty("--sidebar",
+            panel !== null && wideSidebarQuery.matches && player.clientWidth >= 816 ? "340px" : "0px");
 
         var inPlaylist = PLAYLIST_GROUP.indexOf(panel) >= 0;
         var inSettings = SETTINGS_GROUP.indexOf(panel) >= 0;
@@ -1069,6 +1131,7 @@
         $("toolSettings").setAttribute("aria-pressed", String(inSettings));
 
         if (panel !== null) {
+            var activeBtn = null;
             segmentEl.textContent = "";
             (inPlaylist ? PLAYLIST_GROUP : SETTINGS_GROUP).forEach(function (tab) {
                 var button = document.createElement("button");
@@ -1077,11 +1140,16 @@
                 button.setAttribute("aria-pressed", String(tab === panel));
                 button.addEventListener("click", function () { setPanel(tab); });
                 segmentEl.appendChild(button);
+                if (tab === panel) { activeBtn = button; }
             });
             ["playlist", "chapters", "video", "audio", "subtitles"].forEach(function (name) {
                 $("panel-" + name).hidden = name !== panel;
             });
             if (panel === "chapters") { renderChapters(); }
+            if (hadTabFocus && activeBtn) { activeBtn.focus({ preventScroll: true }); }
+        } else if (hadSideFocus) {
+            var trigger = PLAYLIST_GROUP.indexOf(prevPanel) >= 0 ? $("toolPlaylist") : $("toolSettings");
+            (trigger || player).focus({ preventScroll: true });
         }
         clampDrag();
         wake();
@@ -1172,7 +1240,7 @@
     var speedSlider = slider("speedRange", function () {
         return speedText(state.speed);
     }, function (value) {
-        setSpeed(Math.abs(value) < 0.1 ? 1 : Math.pow(2, value));
+        setSpeed(Math.abs(value) < 0.025 ? 1 : Math.pow(2, value));
     });
 
     function syncSpeedPanel() {
@@ -1299,9 +1367,11 @@
         drag.y = event.clientY - dragStart.y;
         clampDrag();
     });
-    function endDrag() { dragging = false; osc.style.cursor = ""; }
+    function endDrag() { dragging = false; osc.style.cursor = ""; wake(); }
     osc.addEventListener("pointerup", endDrag);
     osc.addEventListener("pointercancel", endDrag);
+    osc.addEventListener("pointerleave", wake);
+    if (titlebar) { titlebar.addEventListener("pointerleave", wake); }
 
     /* ---------------------------------------------------- the seek bar */
 
@@ -1357,6 +1427,7 @@
     function endSeek(event) {
         seekDragging = false;
         if (event.pointerType !== "mouse") { hidePreview(); }
+        wake();
     }
     seek.addEventListener("pointerup", endSeek);
     seek.addEventListener("pointercancel", endSeek);
@@ -1364,6 +1435,10 @@
 
     /* ------------------------------------------------- pointer and clicks */
 
+    player.addEventListener("focusin", wake);
+    player.addEventListener("focusout", function () {
+        window.setTimeout(wake, 0);
+    });
     player.addEventListener("pointermove", function (event) {
         if (event.pointerType === "mouse") { wake(); }
     });
@@ -1388,8 +1463,7 @@
             wake();
         } else {
             holdUntil = 0;
-            window.clearTimeout(hideTimer);
-            player.classList.add("is-idle");
+            sleep();
         }
     });
     picture.addEventListener("dblclick", function () {
@@ -1453,7 +1527,34 @@
         var onButton = target.tagName === "BUTTON";
 
         if (onField && /^Arrow|^Home$|^End$/.test(key) && !control) { return; }
+        if (onField && target.type === "checkbox" && key === " ") { return; }
+        if (onField && key === "Enter") { return; }
         if (onButton && (key === " " || key === "Enter")) { return; }
+
+        if (target === seek && !control && !event.altKey) {
+            var seekHandled = true;
+            if (key === "ArrowLeft" || key === "ArrowDown") {
+                seekTo(state.time - 5);
+            } else if (key === "ArrowRight" || key === "ArrowUp") {
+                seekTo(state.time + 5);
+            } else if (key === "PageDown") {
+                seekTo(state.time - 30);
+            } else if (key === "PageUp") {
+                seekTo(state.time + 30);
+            } else if (key === "Home") {
+                seekTo(0);
+            } else if (key === "End") {
+                seekTo(file().length);
+            } else {
+                seekHandled = false;
+            }
+            if (seekHandled) {
+                event.preventDefault();
+                osdSeek();
+                wake();
+                return;
+            }
+        }
         /* Nothing plays on the welcome screen; full screen still works. The
            keys that would play, seek or turn the volume do nothing there,
            rather than scroll the page out from under the window. */
@@ -1498,7 +1599,7 @@
     }
 
     function nudgeAudio(by) {
-        state.audioDelay = by === 0 ? 0 : clamp(state.audioDelay + by, -10, 10);
+        state.audioDelay = by === 0 ? 0 : clamp(state.audioDelay + by, -5, 5);
         audioDelay.input.value = String(state.audioDelay);
         audioDelay.paint();
         osd("Audio Delay: " + delayText(state.audioDelay));
@@ -1522,7 +1623,19 @@
 
     /* ------------------------------------------------------- the clock */
 
-    var visible = true, previous = 0, sinceDraw = 0, sinceGlow = 0;
+    var visible = true, previous = 0, sinceDraw = 0, sinceGlow = 0, rafId = null;
+
+    function syncLoop() {
+        var active = visible && !document.hidden && !state.paused && !state.home;
+        if (active && rafId === null) {
+            previous = 0;
+            rafId = window.requestAnimationFrame(frame);
+        } else if (!active && rafId !== null) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+            previous = 0;
+        }
+    }
 
     if (window.IntersectionObserver) {
         new IntersectionObserver(function (entries) {
@@ -1534,14 +1647,17 @@
                 holdUntil = Date.now() + 6000;
                 wake();
             }
+            syncLoop();
         }, { threshold: 0.2 }).observe(player);
     }
 
+    document.addEventListener("visibilitychange", syncLoop);
+
     function frame(now) {
-        window.requestAnimationFrame(frame);
-        var dt = Math.min(0.1, (now - previous) / 1000);
+        rafId = null;
+        if (!visible || document.hidden || state.paused || state.home) { previous = 0; return; }
+        var dt = previous ? Math.min(0.1, (now - previous) / 1000) : 0;
         previous = now;
-        if (!visible || document.hidden || state.paused || state.home) { return; }
 
         state.time += dt * state.speed;
         if (state.b >= 0 && state.time >= state.b) { state.time = state.a; }
@@ -1557,9 +1673,12 @@
             paintClock();
             renderChapterMark();
         }
-        if (sinceGlow >= 1) {
+        if (sinceGlow >= 1.5) {
             sinceGlow = 0;
             sampleGlow();
+        }
+        if (visible && !document.hidden && !state.paused && !state.home) {
+            rafId = window.requestAnimationFrame(frame);
         }
     }
 
@@ -1574,11 +1693,15 @@
         resized.observe(slot);
         resized.observe(player);
     } else {
-        window.addEventListener("resize", layoutPicture);
+        window.addEventListener("resize", function () {
+            layoutPicture();
+            setPanelWidthVar();
+        });
     }
 
     function setPanelWidthVar() {
-        player.style.setProperty("--sidebar", state.panel !== null && player.clientWidth > 760 ? "340px" : "0px");
+        player.style.setProperty("--sidebar",
+            state.panel !== null && wideSidebarQuery.matches && player.clientWidth >= 816 ? "340px" : "0px");
         clampDrag();
     }
 
@@ -1596,8 +1719,5 @@
         document.fonts.ready.then(drawFrame);
     }
 
-    window.requestAnimationFrame(function (now) {
-        previous = now;
-        window.requestAnimationFrame(frame);
-    });
+    syncLoop();
 }());

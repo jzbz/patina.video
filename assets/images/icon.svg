@@ -1,14 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!--
-    Lucide's `play` (lucide-static v1.61.0, ISC; see LICENSE in this folder),
+    Lucide's `play` (lucide-static v1.61.0, ISC; see /LICENSES.md),
     filled, on a ground of verdigris: the green that copper turns as it
     oxidizes, which is what a patina is. Drawn the way Azzurro's icon is: a
     diagonal ramp with a soft sheen, on Flathub's icon grid.
-
-    The glyph is placed by transform, so its path stays a verbatim copy of
-    Lucide's. Filled, it is drawn smaller than a line glyph would be (6 pixels
-    per Lucide unit rather than 7) so that it carries the same weight in its
-    tile; Lucide's 2px stroke, scaled with it, rounds the corners.
   -->
   <defs>
     <!--

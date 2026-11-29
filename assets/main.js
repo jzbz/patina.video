@@ -38,15 +38,14 @@
 
     /* The browser's own chrome above the page is painted from this meta tag
        and does not follow a custom property, so it is set from the palette
-       rather than written twice. */
+       rather than written twice. Initial light-mode theme-color is set in the
+       inline head script before first paint. */
     function paintChrome() {
         var meta = document.querySelector('meta[name="theme-color"]');
         if (!meta) { return; }
         meta.setAttribute("content",
             getComputedStyle(root).getPropertyValue("--bg").trim());
     }
-
-    paintChrome();
 
     var toggle = document.getElementById("theme-toggle");
     if (toggle) {
@@ -101,7 +100,10 @@
         /* The clipboard API is missing on any origin that is not secure. A
            button that is focusable, announced and inert is worse than no
            button, so it goes rather than staying as decoration. */
-        if (!navigator.clipboard) { button.remove(); return; }
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+            button.remove();
+            return;
+        }
 
         var settle = null;
 
@@ -114,6 +116,7 @@
                 window.clearTimeout(settle);
                 settle = window.setTimeout(function () {
                     block.classList.remove("is-copied");
+                    announce("");
                 }, 1200);
             }, function () {
                 announce("Could not copy. Select the command and copy it by hand.");
