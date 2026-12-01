@@ -521,6 +521,7 @@
     var previewEl = $("preview"), previewCanvas = $("previewCanvas");
     var previewTime = $("previewTime"), previewChapter = $("previewChapter");
     var sidebar = $("sidebar");
+    var mediaInfoEl = $("mediaInfo"), mediaInfoSubject = $("miSubject"), mediaInfoRows = $("miRows");
     var previewContext = previewCanvas.getContext("2d");
     previewCanvas.width = 240;
     previewCanvas.height = 135;
@@ -539,6 +540,8 @@
         b: -1,
         remaining: false,
         panel: null,
+        mediaInfo: false,
+        mediaInfoTab: "general",
         rotation: 0,
         flip: false,
         mirror: false,
@@ -608,7 +611,7 @@
     var holdUntil = 0;
 
     function controlsHeld() {
-        return dragging || seekDragging || state.panel !== null || osc.matches(":hover") ||
+        return dragging || seekDragging || state.panel !== null || state.mediaInfo || osc.matches(":hover") ||
             (titlebar && (titlebar.matches(":hover") || titlebar.contains(document.activeElement))) ||
             player.matches(".is-pip") || osc.contains(document.activeElement) ||
             state.home || reduced.matches;
@@ -921,6 +924,7 @@
         paintAb();
         renderRows();
         renderChapters();
+        if (state.mediaInfo) { renderMediaInfo(); }
         drawFrame();
         sampleGlow();
         paintClock();
@@ -995,6 +999,7 @@
         window.clearTimeout(osdTimer);
         osdEl.classList.remove("is-on");
         setPanel(null);
+        setMediaInfo(false);
         player.classList.add("is-home");
         welcomeEl.hidden = false;
         titleEl.textContent = "Patina";
@@ -1096,6 +1101,7 @@
         if (state.home) { return; }
         var hadFocus = player.contains(document.activeElement);
         var on = !player.classList.contains("is-pip");
+        if (on && state.mediaInfo) { setMediaInfo(false); }
         player.classList.toggle("is-pip", on);
         $("pipNote").hidden = !on;
         wake();
@@ -1158,6 +1164,100 @@
     function togglePanel(group, first) {
         setPanel(group.indexOf(state.panel) >= 0 ? null : first);
     }
+
+    /* ---------------------------------------------------- media info */
+
+    function renderMediaInfo() {
+        var current = file();
+        var stem = current.name.replace(/\.[^.]+$/, "");
+        var subShown = state.subTrack && state.subVisible;
+        mediaInfoSubject.textContent = current.name;
+
+        var rows = state.mediaInfoTab === "general" ? [
+            { section: "Tags" },
+            { label: "Title", value: stem },
+            { label: "Artist", value: "N/A", dim: true },
+            { label: "Album", value: "Test Patterns" },
+            { label: "Date", value: "2026" },
+            { label: "Genre", value: "Test Pattern" },
+            { label: "Track number", value: (state.index + 1) + "/" + FILES.length },
+            { section: "File" },
+            { label: "Name", value: current.name },
+            { label: "Location", value: FOLDER + "/" + current.name }
+        ] : [
+            { section: "Video Track 1 (shown)" },
+            { label: "Codec", value: "H.265 / HEVC (hevc)" },
+            { label: "Profile", value: "Main 10" },
+            { label: "Type", value: "Video" },
+            { label: "Language", value: "N/A", dim: true },
+            { label: "Title", value: "N/A", dim: true },
+            { label: "Resolution", value: canvas.width + " × " + canvas.height },
+            { label: "Frame rate", value: "30 fps" },
+            { label: "Pixel format", value: "yuv420p10le" },
+            { label: "Color space", value: "BT.709" },
+            { section: "Audio Track 1 (playing)" },
+            { label: "Codec", value: "Opus (opus)" },
+            { label: "Type", value: "Audio" },
+            { label: "Language", value: "English (en)" },
+            { label: "Title", value: "Stereo" },
+            { label: "Channels", value: "2 (stereo)" },
+            { label: "Sample rate", value: "48000 Hz" },
+            { section: subShown ? "Subtitle Track 1 (shown)" : "Subtitle Track 1" },
+            { label: "Format", value: "SubRip (subrip)" },
+            { label: "Type", value: "Subtitle" },
+            { label: "Language", value: "English (en)" },
+            { label: "Title", value: "English" }
+        ];
+
+        mediaInfoRows.textContent = "";
+        rows.forEach(function (entry) {
+            if (entry.section) {
+                var heading = document.createElement("p");
+                heading.className = "mi-section";
+                heading.textContent = entry.section;
+                mediaInfoRows.appendChild(heading);
+            } else {
+                var line = document.createElement("div");
+                line.className = "mi-row";
+                var label = document.createElement("span");
+                label.className = "mi-label";
+                label.textContent = entry.label;
+                var value = document.createElement("span");
+                value.className = "mi-value" + (entry.dim ? " is-dim" : "");
+                value.textContent = entry.value;
+                line.appendChild(label);
+                line.appendChild(value);
+                mediaInfoRows.appendChild(line);
+            }
+        });
+    }
+
+    function setMediaInfo(shown) {
+        if (shown && state.home) { return; }
+        var hadFocus = mediaInfoEl.contains(document.activeElement);
+        state.mediaInfo = shown;
+        mediaInfoEl.hidden = !shown;
+        $("toolMediaInfo").classList.toggle("is-active", shown);
+        $("toolMediaInfo").setAttribute("aria-pressed", String(shown));
+        if (shown) {
+            renderMediaInfo();
+            mediaInfoRows.scrollTop = 0;
+        } else if (hadFocus) {
+            $("toolMediaInfo").focus({ preventScroll: true });
+        }
+        wake();
+    }
+
+    Array.prototype.forEach.call($("miTabs").children, function (button) {
+        button.addEventListener("click", function () {
+            state.mediaInfoTab = button.getAttribute("data-tab") || "general";
+            Array.prototype.forEach.call($("miTabs").children, function (other) {
+                other.setAttribute("aria-pressed", String(other === button));
+            });
+            renderMediaInfo();
+            mediaInfoRows.scrollTop = 0;
+        });
+    });
 
     /* A row of choices in a panel, each a button. */
     function choices(container, options, chosen, onChoose) {
@@ -1295,11 +1395,13 @@
         $("trackNone").setAttribute("aria-pressed", String(!on));
         $("trackEnglish").setAttribute("aria-pressed", String(on));
         paintClock();
+        if (state.mediaInfo) { renderMediaInfo(); }
     }
     $("subsShow").addEventListener("change", function (event) {
         state.subVisible = event.target.checked;
         osd(event.target.checked ? "Subtitles Shown" : "Subtitles Hidden");
         paintClock();
+        if (state.mediaInfo) { renderMediaInfo(); }
     });
     choices("subWhich", ["Primary", "Secondary"], 0, function (index) {
         var secondary = index === 1;
@@ -1478,7 +1580,9 @@
     $("mute").addEventListener("click", toggleMute);
     $("volume").addEventListener("input", function (event) { setVolume(parseFloat(event.target.value)); });
     $("toolPlaylist").addEventListener("click", function () { togglePanel(PLAYLIST_GROUP, "playlist"); });
+    $("toolMediaInfo").addEventListener("click", function () { setMediaInfo(!state.mediaInfo); });
     $("toolSettings").addEventListener("click", function () { togglePanel(SETTINGS_GROUP, "video"); });
+    $("miClose").addEventListener("click", function () { setMediaInfo(false); });
     $("toolPip").addEventListener("click", togglePip);
     $("tbHome").addEventListener("click", goHome);
     $("toolHome").addEventListener("click", goHome);
@@ -1564,7 +1668,9 @@
         }
 
         var handled = true;
-        if (!control && !event.altKey && (key === " " || key === "p")) { togglePause(); }
+        if (!control && !event.altKey && key === "Escape" && state.mediaInfo) { setMediaInfo(false); }
+        else if (control && event.shiftKey && !event.altKey && (key === "I" || key === "i")) { setMediaInfo(!state.mediaInfo); }
+        else if (!control && !event.altKey && (key === " " || key === "p")) { togglePause(); }
         else if (!control && !event.altKey && key === "ArrowLeft") { seekTo(state.time - 5); osdSeek(); }
         else if (!control && !event.altKey && key === "ArrowRight") { seekTo(state.time + 5); osdSeek(); }
         else if (control && key === "ArrowLeft") { open(nextIndex(-1)); }
