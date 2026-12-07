@@ -995,16 +995,25 @@
     </div>
 
     <p class="note">
-      Linux, as a Flatpak bundle for <code>x86_64</code> or <code>aarch64</code>,
-      with libmpv, yt-dlp and Deno inside. Its runtime comes from Flathub, though
-      Patina itself is not on Flathub. In the sandbox Patina can read any file,
-      but on its own writes only to Downloads and Pictures/Patina. Download the
-      bundle for your architecture, then:
+      Linux, from <a href="https://flatpark.org/apps/video.patina.Patina">FlatPark</a>
+      for <code>x86_64</code> or <code>aarch64</code>, with libmpv, yt-dlp and
+      Deno inside (standalone <code>.flatpak</code> bundles are also on
+      Releases). Its runtime comes from Flathub, though Patina itself is on
+      FlatPark rather than Flathub. In the sandbox Patina can read any file,
+      but on its own writes only to Downloads and Pictures/Patina. Add the
+      remote once, then install:
     </p>
 
-    <div class="cmd" data-copy="flatpak install ./patina-*.flatpak">
-      <code>flatpak install ./patina-*.flatpak</code>
-      <button class="copy" type="button" aria-label="Copy the Flatpak command">
+    <div class="cmd cmd-dim" data-copy="flatpak remote-add flatpark https://dl.flatpark.org/flatpark.flatpakrepo">
+      <code>flatpak remote-add flatpark https://dl.flatpark.org/flatpark.flatpakrepo</code>
+      <button class="copy" type="button" aria-label="Copy the FlatPark remote command">
+        <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+      </button>
+    </div>
+
+    <div class="cmd" data-copy="flatpak install flatpark video.patina.Patina">
+      <code>flatpak install flatpark video.patina.Patina</code>
+      <button class="copy" type="button" aria-label="Copy the Flatpak install command">
         <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
       </button>
     </div>
