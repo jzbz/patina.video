@@ -994,28 +994,69 @@
       </a>
     </div>
 
-    <p class="note">
-      Linux, from <a href="https://flatpark.org/apps/video.patina.Patina">FlatPark</a>
-      for <code>x86_64</code> or <code>aarch64</code>, with libmpv, yt-dlp and
-      Deno inside (standalone <code>.flatpak</code> bundles are also on
-      Releases). Its runtime comes from Flathub, though Patina itself is on
-      FlatPark rather than Flathub. In the sandbox Patina can read any file,
-      but on its own writes only to Downloads and Pictures/Patina. Add the
-      remote once, then install:
-    </p>
+    <div class="install-switcher">
+      <div class="install-tabs" role="tablist" aria-label="Linux installation method" hidden>
+        <button type="button" role="tab" id="tab-flatpak" aria-controls="pane-flatpak" aria-selected="true" tabindex="0">Flatpak</button>
+        <button type="button" role="tab" id="tab-flake" aria-controls="pane-flake" aria-selected="false" tabindex="-1">Nix Flake</button>
+        <button type="button" role="tab" id="tab-nur" aria-controls="pane-nur" aria-selected="false" tabindex="-1">NUR</button>
+      </div>
 
-    <div class="cmd cmd-dim" data-copy="flatpak remote-add flatpark https://dl.flatpark.org/flatpark.flatpakrepo">
-      <code>flatpak remote-add flatpark https://dl.flatpark.org/flatpark.flatpakrepo</code>
-      <button class="copy" type="button" aria-label="Copy the FlatPark remote command">
-        <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
-      </button>
-    </div>
+      <div class="install-pane" id="pane-flatpak" role="tabpanel" aria-labelledby="tab-flatpak">
+        <p class="note">
+          Linux, from <a href="https://flatpark.org/apps/video.patina.Patina">FlatPark</a>
+          for <code>x86_64</code> or <code>aarch64</code>, with libmpv, yt-dlp and
+          Deno inside (standalone <code>.flatpak</code> bundles are also on
+          Releases). Its runtime comes from Flathub, though Patina itself is on
+          FlatPark rather than Flathub. In the sandbox Patina can read any file,
+          but on its own writes only to Downloads and Pictures/Patina. Add the
+          remote once, then install:
+        </p>
 
-    <div class="cmd" data-copy="flatpak install flatpark video.patina.Patina">
-      <code>flatpak install flatpark video.patina.Patina</code>
-      <button class="copy" type="button" aria-label="Copy the Flatpak install command">
-        <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
-      </button>
+        <div class="cmd cmd-dim" data-copy="flatpak remote-add flatpark https://dl.flatpark.org/flatpark.flatpakrepo">
+          <code>flatpak remote-add flatpark https://dl.flatpark.org/flatpark.flatpakrepo</code>
+          <button class="copy" type="button" aria-label="Copy the FlatPark remote command">
+            <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+
+        <div class="cmd" data-copy="flatpak install flatpark video.patina.Patina">
+          <code>flatpak install flatpark video.patina.Patina</code>
+          <button class="copy" type="button" aria-label="Copy the Flatpak install command">
+            <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="install-pane" id="pane-flake" role="tabpanel" aria-labelledby="tab-flake">
+        <p class="note">
+          Linux on Nix or NixOS, built from the tagged release in
+          <a href="https://github.com/jzbz/nur">jzbz/nur</a> with mpv, yt-dlp,
+          ffmpeg and Deno on its path (<code>github:jzbz/patina</code> builds
+          <code>master</code> from the repository's own flake):
+        </p>
+
+        <div class="cmd" data-copy="nix profile install github:jzbz/nur#patina">
+          <code>nix profile install github:jzbz/nur#patina</code>
+          <button class="copy" type="button" aria-label="Copy the Nix flake install command">
+            <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="install-pane" id="pane-nur" role="tabpanel" aria-labelledby="tab-nur">
+        <p class="note">
+          Linux on NixOS or Home Manager with
+          <a href="https://github.com/nix-community/NUR">NUR</a> configured,
+          under the <code>jz</code> repository:
+        </p>
+
+        <div class="cmd" data-copy="pkgs.nur.repos.jz.patina">
+          <code>pkgs.nur.repos.jz.patina</code>
+          <button class="copy" type="button" aria-label="Copy the NUR package attribute">
+            <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <p class="note">

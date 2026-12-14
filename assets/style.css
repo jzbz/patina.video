@@ -1916,6 +1916,44 @@ kbd {
 .usage i { color: var(--faint); font-style: normal; }
 
 .downloads { display: flex; justify-content: center; gap: var(--s3); margin-top: var(--s5); }
+.install-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    margin-top: var(--s5);
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--sunken);
+}
+.band-sunken .install-tabs { background: var(--bg); }
+:root.light .band-sunken .install-tabs { border-color: var(--border-strong); }
+.install-tabs [role="tab"] {
+    height: 30px;
+    padding: 0 var(--s3);
+    border: 0;
+    border-radius: calc(var(--r-sm) - 2px);
+    background: transparent;
+    color: var(--dim);
+    font: inherit;
+    font-size: var(--t-small);
+    font-weight: var(--w-medium);
+    cursor: pointer;
+    transition: background-color var(--quick) ease-out, color var(--quick) ease-out;
+}
+.install-tabs [role="tab"]:hover { color: var(--text); background: var(--hover); }
+.install-tabs [role="tab"][aria-selected="true"] {
+    background: var(--raised);
+    color: var(--text);
+}
+:root.light .band-sunken .install-tabs [role="tab"][aria-selected="true"] {
+    background: var(--surface);
+    color: var(--text);
+}
+.install-tabs:not([hidden]) ~ .install-pane > .note:first-child { margin-top: var(--s3); }
+.install-tabs[hidden],
+.install-pane[hidden] { display: none !important; }
 .fingerprint { overflow-wrap: anywhere; color: var(--text); }
 
 /* ------------------------------------------------------- the colophon */
@@ -2073,7 +2111,7 @@ kbd {
         --border-strong: #999999;
         --accent: #0e5c4b;
     }
-    .site-head, .skip, .window-section, .cmd .copy, .library, .music,
+    .site-head, .skip, .window-section, .cmd .copy, .install-tabs, .library, .music,
     .colophon-links { display: none; }
     .band { padding: 24px 0; break-inside: avoid; }
     .btn-primary {
